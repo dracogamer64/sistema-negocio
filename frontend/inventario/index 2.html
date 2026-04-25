@@ -1,0 +1,709 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>InventarioPRO · Ledentys</title>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&family=Syne:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg:      #07080f;
+  --panel:   #0d1018;
+  --card:    #13161f;
+  --card2:   #181b26;
+  --border:  #1a1e2e;
+  --hov:     #1e2236;
+  --accent:  #a259ff;
+  --acc-d:   #7a3fd4;
+  --acc-l:   #c084fc;
+  --green:   #00e676;
+  --green-d: #00a854;
+  --red:     #ff3d5a;
+  --yellow:  #ffb300;
+  --cyan:    #00d4ff;
+  --text:    #e8f0fe;
+  --muted:   #44506a;
+  --sidebar: 240px;
+}
+*{margin:0;padding:0;box-sizing:border-box;}
+html,body{height:100%;background:var(--bg);color:var(--text);font-family:'JetBrains Mono',monospace;overflow:hidden;}
+
+/* ── SCROLLBAR ── */
+::-webkit-scrollbar{width:4px;}
+::-webkit-scrollbar-track{background:transparent;}
+::-webkit-scrollbar-thumb{background:var(--border);border-radius:2px;}
+
+/* ── LAYOUT ── */
+.app{display:flex;height:100vh;}
+
+/* ── SIDEBAR ── */
+.sidebar{width:var(--sidebar);min-width:var(--sidebar);background:var(--panel);display:flex;flex-direction:column;overflow:hidden;}
+.sb-header{background:var(--accent);padding:18px 16px;display:flex;align-items:center;gap:10px;}
+.sb-logo{font-family:'Syne',sans-serif;font-weight:800;font-size:13px;color:#fff;letter-spacing:.05em;}
+.sb-dot{width:8px;height:8px;border-radius:50%;background:#4a0099;margin-left:auto;transition:background .3s;}
+.sb-dot.ok{background:var(--green);}
+.sb-dot.err{background:var(--red);}
+
+.sb-section{padding:14px 14px 6px;font-size:9px;color:var(--muted);letter-spacing:.1em;}
+
+.kpi-card{margin:3px 10px;background:var(--card);border-radius:10px;padding:10px 12px;display:flex;align-items:center;gap:10px;}
+.kpi-ico{font-size:14px;width:20px;text-align:center;}
+.kpi-info{display:flex;flex-direction:column;}
+.kpi-val{font-size:14px;font-weight:700;line-height:1;}
+.kpi-lbl{font-size:9px;color:var(--muted);margin-top:2px;}
+
+.divider{height:1px;background:var(--border);margin:12px 14px;}
+
+.nav-btn{display:flex;align-items:center;gap:10px;padding:10px 12px;margin:2px 10px;border-radius:8px;cursor:pointer;font-size:12px;color:var(--muted);transition:all .15s;border:none;background:transparent;width:calc(100% - 20px);text-align:left;font-family:'JetBrains Mono',monospace;}
+.nav-btn:hover{background:var(--hov);color:var(--text);}
+.nav-btn.active{background:var(--accent);color:#fff;}
+
+.sb-actions{margin-top:auto;padding:12px 10px;}
+.action-btn{width:100%;padding:10px 14px;border-radius:8px;border:none;cursor:pointer;font-family:'JetBrains Mono',monospace;font-size:12px;font-weight:700;margin-bottom:6px;transition:all .15s;}
+.action-btn.primary{background:var(--accent);color:#fff;}
+.action-btn.primary:hover{background:var(--acc-d);}
+.action-btn.secondary{background:var(--card);color:var(--text);}
+.action-btn.secondary:hover{background:var(--hov);}
+.sb-status{font-size:9px;color:var(--muted);text-align:center;padding:8px 0;}
+
+/* ── MAIN ── */
+.main{flex:1;display:flex;flex-direction:column;overflow:hidden;}
+
+/* ── TABS ── */
+.tab{display:none;flex:1;flex-direction:column;overflow:hidden;padding:20px;}
+.tab.active{display:flex;}
+
+/* ── TOP BAR ── */
+.topbar{display:flex;align-items:center;gap:12px;margin-bottom:16px;}
+.page-title{font-family:'Syne',sans-serif;font-size:22px;font-weight:800;color:var(--text);}
+.search-wrap{flex:1;background:var(--card);border-radius:10px;display:flex;align-items:center;gap:8px;padding:0 14px;}
+.search-wrap input{flex:1;background:transparent;border:none;outline:none;color:var(--text);font-family:'JetBrains Mono',monospace;font-size:12px;height:40px;}
+.search-wrap input::placeholder{color:var(--muted);}
+.search-ico{color:var(--muted);font-size:14px;}
+.cat-select{background:var(--card);border:1px solid var(--border);border-radius:8px;color:var(--text);font-family:'JetBrains Mono',monospace;font-size:11px;padding:8px 12px;outline:none;cursor:pointer;}
+.cat-select option{background:var(--card);}
+.count-lbl{font-size:10px;color:var(--muted);margin-bottom:8px;}
+
+/* ── TABLE ── */
+.table-wrap{flex:1;background:var(--panel);border-radius:14px;overflow:hidden;display:flex;flex-direction:column;}
+.thead{display:grid;grid-template-columns:110px 1fr 110px 90px 90px 70px 70px 180px;background:var(--border);padding:10px 14px;gap:8px;}
+.th{font-size:9px;color:var(--muted);letter-spacing:.08em;cursor:pointer;display:flex;align-items:center;gap:4px;transition:color .15s;}
+.th:hover{color:var(--acc-l);}
+.th.sorted{color:var(--accent);}
+.tbody{flex:1;overflow-y:auto;}
+.tr{display:grid;grid-template-columns:110px 1fr 110px 90px 90px 70px 70px 180px;padding:10px 14px;gap:8px;align-items:center;transition:background .1s;border-bottom:1px solid var(--border);}
+.tr:hover{background:var(--hov);}
+.tr:nth-child(even){background:var(--card2);}
+.tr:nth-child(even):hover{background:var(--hov);}
+.td{font-size:11px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.td.muted{color:var(--muted);}
+.td.cyan{color:var(--cyan);}
+.stock-ok{color:var(--green);}
+.stock-low{color:var(--yellow);}
+.stock-zero{color:var(--red);}
+.actions{display:flex;gap:4px;}
+.act-btn{padding:4px 8px;border-radius:5px;border:none;cursor:pointer;font-family:'JetBrains Mono',monospace;font-size:9px;font-weight:700;background:var(--border);color:var(--muted);transition:all .15s;}
+.act-btn:hover.edit{background:var(--accent);color:#fff;}
+.act-btn:hover.stock{background:var(--green);color:#000;}
+.act-btn:hover.del{background:var(--red);color:#fff;}
+.empty{display:flex;flex-direction:column;align-items:center;justify-content:center;flex:1;gap:8px;color:var(--muted);}
+.empty-ico{font-size:48px;opacity:.3;}
+.empty-txt{font-size:13px;}
+
+/* ── REPORTES ── */
+.rep-layout{display:flex;gap:16px;flex:1;overflow:hidden;}
+.rep-left{width:220px;min-width:220px;background:var(--panel);border-radius:14px;padding:14px;display:flex;flex-direction:column;gap:6px;overflow-y:auto;}
+.rep-right{flex:1;background:var(--panel);border-radius:14px;overflow-y:auto;padding:16px;}
+.quick-btn{padding:8px 12px;border-radius:7px;border:none;background:var(--card);color:var(--text);font-family:'JetBrains Mono',monospace;font-size:11px;cursor:pointer;text-align:left;transition:background .15s;}
+.quick-btn:hover{background:var(--hov);}
+.rep-section{font-size:9px;color:var(--muted);letter-spacing:.08em;margin:8px 0 4px;}
+.kpi-row{display:flex;gap:10px;margin-bottom:14px;}
+.kpi-box{flex:1;background:var(--card);border-radius:10px;padding:14px 12px;text-align:center;}
+.kpi-box .val{font-size:20px;font-weight:700;font-family:'Syne',sans-serif;}
+.kpi-box .lbl{font-size:9px;color:var(--muted);margin-top:4px;}
+.chart-wrap{background:var(--card);border-radius:10px;padding:14px;margin-bottom:14px;}
+.chart-title{font-size:10px;color:var(--muted);margin-bottom:10px;letter-spacing:.08em;}
+canvas{width:100%!important;}
+.venta-row{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:7px;margin-bottom:4px;background:var(--card);}
+.v-id{font-size:11px;font-weight:700;color:var(--accent);width:40px;}
+.v-fecha{font-size:10px;color:var(--muted);flex:1;}
+.v-total{font-size:13px;font-weight:700;color:var(--green);}
+
+/* ── STOCK BAJO ── */
+.sb-card{display:flex;align-items:center;gap:12px;background:var(--card);border-radius:10px;padding:12px 16px;margin-bottom:8px;}
+.sb-ico{font-size:18px;width:28px;text-align:center;}
+.sb-info{flex:1;}
+.sb-name{font-size:13px;font-weight:700;}
+.sb-sub{font-size:10px;color:var(--muted);margin-top:2px;}
+.sb-stock{font-size:13px;font-weight:700;width:80px;text-align:right;}
+.sb-min{font-size:10px;color:var(--muted);width:60px;text-align:right;}
+
+/* ── MODAL ── */
+.overlay{position:fixed;inset:0;background:rgba(0,0,0,.7);display:none;align-items:center;justify-content:center;z-index:100;}
+.overlay.open{display:flex;}
+.modal{background:var(--panel);border-radius:16px;width:480px;max-height:90vh;display:flex;flex-direction:column;overflow:hidden;}
+.modal-header{background:var(--accent);padding:16px 20px;font-family:'Syne',sans-serif;font-size:15px;font-weight:700;color:#fff;}
+.modal-body{flex:1;overflow-y:auto;padding:20px;}
+.field{margin-bottom:16px;}
+.field label{display:flex;align-items:center;gap:4px;font-size:11px;color:var(--text);margin-bottom:6px;}
+.req{color:var(--acc-l);}
+.field input,.field select{width:100%;background:var(--card2);border:1px solid var(--border);border-radius:8px;color:var(--text);font-family:'JetBrains Mono',monospace;font-size:12px;padding:10px 12px;outline:none;transition:border .15s;}
+.field input:focus,.field select:focus{border-color:var(--accent);}
+.field select option{background:var(--card2);}
+.modal-footer{background:var(--card);padding:14px 20px;display:flex;gap:10px;justify-content:flex-end;}
+.btn-cancel{padding:10px 20px;border-radius:8px;border:1px solid var(--border);background:transparent;color:var(--muted);font-family:'JetBrains Mono',monospace;font-size:12px;cursor:pointer;}
+.btn-save{padding:10px 24px;border-radius:8px;border:none;background:var(--accent);color:#fff;font-family:'JetBrains Mono',monospace;font-size:12px;font-weight:700;cursor:pointer;transition:background .15s;}
+.btn-save:hover{background:var(--acc-d);}
+
+/* ── MODAL STOCK ── */
+.modal-sm{width:360px;}
+.modal-sm .modal-body{padding:20px;}
+.stock-input{width:100%;background:var(--card2);border:2px solid var(--green);border-radius:8px;color:var(--text);font-family:'JetBrains Mono',monospace;font-size:20px;font-weight:700;padding:12px 16px;outline:none;text-align:center;}
+.stock-input::placeholder{font-size:13px;font-weight:400;}
+
+/* ── TOAST ── */
+.toast-container{position:fixed;top:16px;right:16px;display:flex;flex-direction:column;gap:8px;z-index:200;}
+.toast{padding:12px 18px;border-radius:10px;font-size:12px;font-weight:700;display:flex;align-items:center;gap:8px;animation:slideIn .2s ease;box-shadow:0 4px 20px rgba(0,0,0,.4);}
+.toast.ok{background:var(--green);color:#000;}
+.toast.err{background:var(--red);color:#fff;}
+@keyframes slideIn{from{transform:translateX(100%);opacity:0;}to{transform:translateX(0);opacity:1;}}
+@keyframes slideOut{from{transform:translateX(0);opacity:1;}to{transform:translateX(100%);opacity:0;}}
+
+/* ── DATE RANGE ── */
+.date-range{display:flex;gap:8px;margin-bottom:8px;}
+.date-range input{flex:1;background:var(--card2);border:1px solid var(--border);border-radius:7px;color:var(--text);font-family:'JetBrains Mono',monospace;font-size:10px;padding:7px 10px;outline:none;}
+.date-range input:focus{border-color:var(--accent);}
+.ver-btn{padding:8px 14px;border-radius:7px;border:none;background:var(--accent);color:#fff;font-family:'JetBrains Mono',monospace;font-size:11px;font-weight:700;cursor:pointer;}
+.ver-btn:hover{background:var(--acc-d);}
+
+/* ── WARN ── */
+.warn-banner{background:rgba(255,179,0,.12);border:1px solid rgba(255,179,0,.3);border-radius:8px;padding:10px 14px;font-size:10px;color:var(--yellow);margin-bottom:12px;display:none;}
+.warn-banner.show{display:block;}
+</style>
+</head>
+<body>
+
+<!-- TOASTS -->
+<div class="toast-container" id="toasts"></div>
+
+<!-- MODAL PRODUCTO -->
+<div class="overlay" id="modal-prod">
+  <div class="modal">
+    <div class="modal-header" id="modal-prod-title">Nuevo Producto</div>
+    <div class="modal-body">
+      <div class="warn-banner" id="price-warn">⚠ El precio de venta es menor al costo</div>
+      <div class="field"><label>Nombre <span class="req">*</span></label><input id="f-nombre" placeholder="Ej: Coca-Cola 500ml"></div>
+      <div class="field"><label>Código de Barras <span class="req">*</span></label><input id="f-codigo" placeholder="Ej: 7891234567890"></div>
+      <div class="field"><label>Precio Costo (CLP) <span class="req">*</span></label><input id="f-costo" type="number" min="0" placeholder="0"></div>
+      <div class="field"><label>Precio Venta (CLP) <span class="req">*</span></label><input id="f-venta" type="number" min="0" placeholder="0"></div>
+      <div class="field"><label>Stock Actual <span class="req">*</span></label><input id="f-stock" type="number" min="0" placeholder="0"></div>
+      <div class="field"><label>Stock Mínimo</label><input id="f-smin" type="number" min="0" placeholder="5"></div>
+      <div class="field"><label>Categoría</label><input id="f-cat" placeholder="General"></div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn-cancel" onclick="closeModal('modal-prod')">Cancelar</button>
+      <button class="btn-save" onclick="guardarProducto()">💾 Guardar</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL STOCK -->
+<div class="overlay" id="modal-stock">
+  <div class="modal modal-sm">
+    <div class="modal-header" style="background:var(--green-d);color:#000;">📦 Agregar Stock</div>
+    <div class="modal-body">
+      <p style="font-size:11px;color:var(--muted);margin-bottom:12px;" id="stock-prod-name"></p>
+      <input class="stock-input" id="stock-cantidad" type="number" min="1" placeholder="Unidades a sumar…">
+    </div>
+    <div class="modal-footer">
+      <button class="btn-cancel" onclick="closeModal('modal-stock')">Cancelar</button>
+      <button class="btn-save" style="background:var(--green);color:#000;" onclick="confirmarStock()">✔ Sumar</button>
+    </div>
+  </div>
+</div>
+
+<!-- APP -->
+<div class="app">
+
+  <!-- SIDEBAR -->
+  <div class="sidebar">
+    <div class="sb-header">
+      <span class="sb-logo">📦 INVENTARIO PRO</span>
+      <span class="sb-dot" id="srv-dot"></span>
+    </div>
+
+    <div class="sb-section">RESUMEN</div>
+    <div class="kpi-card"><span class="kpi-ico">📦</span><div class="kpi-info"><span class="kpi-val" id="k-total">—</span><span class="kpi-lbl">Productos</span></div></div>
+    <div class="kpi-card"><span class="kpi-ico">💰</span><div class="kpi-info"><span class="kpi-val" style="color:var(--cyan)" id="k-valor">—</span><span class="kpi-lbl">Valor inv.</span></div></div>
+    <div class="kpi-card"><span class="kpi-ico">⚠️</span><div class="kpi-info"><span class="kpi-val" id="k-bajo">—</span><span class="kpi-lbl">Stock bajo</span></div></div>
+    <div class="kpi-card"><span class="kpi-ico">🚫</span><div class="kpi-info"><span class="kpi-val" id="k-cero">—</span><span class="kpi-lbl">Sin stock</span></div></div>
+
+    <div class="divider"></div>
+    <div class="sb-section">MÓDULOS</div>
+    <button class="nav-btn active" onclick="navTo('inv')" id="nav-inv">📋 Inventario</button>
+    <button class="nav-btn" onclick="navTo('rep')" id="nav-rep">📊 Reportes</button>
+    <button class="nav-btn" onclick="navTo('sb')" id="nav-sb">⚠️ Stock Bajo</button>
+
+    <div class="sb-actions">
+      <div class="divider" style="margin:0 0 10px;"></div>
+      <div class="sb-section" style="padding:0 0 6px;">ACCIONES</div>
+      <button class="action-btn primary" onclick="abrirNuevo()">➕ Nuevo Producto</button>
+      <button class="action-btn secondary" onclick="cargar()">🔄 Actualizar</button>
+      <button class="action-btn secondary" onclick="exportarCSV()">📁 Exportar CSV</button>
+      <div class="sb-status" id="srv-status">Verificando…</div>
+    </div>
+  </div>
+
+  <!-- MAIN -->
+  <div class="main">
+
+    <!-- TAB INVENTARIO -->
+    <div class="tab active" id="tab-inv">
+      <div class="topbar">
+        <span class="page-title">Inventario</span>
+        <div class="search-wrap">
+          <span class="search-ico">🔍</span>
+          <input id="search" placeholder="Buscar nombre, código o categoría…" oninput="renderTabla()">
+        </div>
+        <select class="cat-select" id="cat-filter" onchange="renderTabla()">
+          <option value="">Todas</option>
+        </select>
+      </div>
+      <div class="count-lbl" id="count-lbl"></div>
+      <div class="table-wrap">
+        <div class="thead">
+          <div class="th" onclick="sortBy('codigo_barras')" id="th-codigo_barras">CÓDIGO</div>
+          <div class="th sorted" onclick="sortBy('nombre')" id="th-nombre">NOMBRE ▲</div>
+          <div class="th" onclick="sortBy('categoria')" id="th-categoria">CATEGORÍA</div>
+          <div class="th" onclick="sortBy('precio_costo')" id="th-precio_costo">COSTO</div>
+          <div class="th" onclick="sortBy('precio_venta')" id="th-precio_venta">VENTA</div>
+          <div class="th" onclick="sortBy('stock')" id="th-stock">STOCK</div>
+          <div class="th" onclick="sortBy('stock_minimo')" id="th-stock_minimo">MÍN</div>
+          <div class="th">ACCIONES</div>
+        </div>
+        <div class="tbody" id="tbody"></div>
+      </div>
+    </div>
+
+    <!-- TAB REPORTES -->
+    <div class="tab" id="tab-rep">
+      <div class="topbar"><span class="page-title">Reportes de Ventas</span></div>
+      <div class="rep-layout">
+        <div class="rep-left">
+          <div class="rep-section">ACCESO RÁPIDO</div>
+          <button class="quick-btn" onclick="setRango(0,0)">Hoy</button>
+          <button class="quick-btn" onclick="setRango(1,1)">Ayer</button>
+          <button class="quick-btn" onclick="setRango(6,0)">Últimos 7 días</button>
+          <button class="quick-btn" onclick="setRango(29,0)">Últimos 30 días</button>
+          <button class="quick-btn" onclick="setRangoMes()">Este mes</button>
+          <button class="quick-btn" onclick="setRangoAnio()">Este año</button>
+          <div class="rep-section">RANGO PERSONALIZADO</div>
+          <div class="date-range">
+            <input type="date" id="rep-desde">
+            <input type="date" id="rep-hasta">
+          </div>
+          <button class="ver-btn" onclick="cargarReporte()">📊 Ver Reporte</button>
+        </div>
+        <div class="rep-right" id="rep-right">
+          <div class="empty"><div class="empty-ico">📊</div><div class="empty-txt">Selecciona un rango para ver el reporte</div></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- TAB STOCK BAJO -->
+    <div class="tab" id="tab-sb">
+      <div class="topbar"><span class="page-title">Productos con Stock Bajo</span></div>
+      <div style="flex:1;overflow-y:auto;" id="sb-list">
+        <div class="empty"><div class="empty-ico">⏳</div><div class="empty-txt">Cargando…</div></div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<script>
+const API = '';  // mismo origen — Cloudflare enruta internamente
+// Si no funciona en prod, cambia a: const API = 'https://api.ledentys.org';
+
+let productos = [];
+let sortKey = 'nombre';
+let sortAsc = true;
+let editCodigo = null;
+let stockCodigo = null;
+
+// ══ UTILS ══
+function clp(v){
+  try{return '$'+Math.round(parseFloat(v)).toLocaleString('es-CL');}catch{return '$0';}
+}
+function hoy(){return new Date().toISOString().slice(0,10);}
+function diaAtras(n){const d=new Date();d.setDate(d.getDate()-n);return d.toISOString().slice(0,10);}
+
+function toast(msg,ok=true){
+  const c=document.getElementById('toasts');
+  const t=document.createElement('div');
+  t.className='toast '+(ok?'ok':'err');
+  t.textContent=(ok?'✔ ':'✖ ')+msg;
+  c.appendChild(t);
+  setTimeout(()=>{t.style.animation='slideOut .2s ease forwards';setTimeout(()=>t.remove(),200);},2800);
+}
+
+// ══ NAVEGACIÓN ══
+function navTo(tab){
+  document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
+  document.querySelectorAll('.nav-btn').forEach(b=>b.classList.remove('active'));
+  document.getElementById('tab-'+tab).classList.add('active');
+  document.getElementById('nav-'+tab).classList.add('active');
+  if(tab==='sb') cargarStockBajo();
+}
+
+// ══ SERVIDOR ══
+async function checkServer(){
+  try{
+    const r=await fetch(API+'/');
+    const ok=r.ok;
+    document.getElementById('srv-dot').className='sb-dot '+(ok?'ok':'err');
+    document.getElementById('srv-status').textContent=ok?'● Servidor OK':'● Sin conexión';
+    document.getElementById('srv-status').style.color=ok?'var(--green)':'var(--red)';
+  }catch{
+    document.getElementById('srv-dot').className='sb-dot err';
+    document.getElementById('srv-status').textContent='● Sin conexión';
+    document.getElementById('srv-status').style.color='var(--red)';
+  }
+}
+
+// ══ CARGAR PRODUCTOS ══
+async function cargar(){
+  try{
+    const r=await fetch(API+'/productos/');
+    if(!r.ok) throw new Error('Error '+r.status);
+    productos=await r.json();
+    actualizarKPIs();
+    actualizarCats();
+    renderTabla();
+    toast(productos.length+' productos cargados');
+  }catch(e){toast('Error al cargar: '+e.message,false);}
+}
+
+function actualizarKPIs(){
+  const t=productos.length;
+  const v=productos.reduce((a,p)=>(a+(p.stock||0)*(p.precio_costo||0)),0);
+  const bajo=productos.filter(p=>p.stock>0&&p.stock<=(p.stock_minimo||5)).length;
+  const cero=productos.filter(p=>p.stock<=0).length;
+  document.getElementById('k-total').textContent=t;
+  document.getElementById('k-valor').textContent=clp(v);
+  document.getElementById('k-bajo').textContent=bajo;
+  document.getElementById('k-bajo').style.color=bajo>0?'var(--yellow)':'var(--text)';
+  document.getElementById('k-cero').textContent=cero;
+  document.getElementById('k-cero').style.color=cero>0?'var(--red)':'var(--text)';
+}
+
+function actualizarCats(){
+  const cats=[...new Set(productos.map(p=>p.categoria||'').filter(Boolean))].sort();
+  const sel=document.getElementById('cat-filter');
+  const cur=sel.value;
+  sel.innerHTML='<option value="">Todas</option>'+cats.map(c=>`<option value="${c}">${c}</option>`).join('');
+  if(cur) sel.value=cur;
+}
+
+// ══ TABLA ══
+function sortBy(key){
+  if(sortKey===key) sortAsc=!sortAsc;
+  else{sortKey=key;sortAsc=true;}
+  document.querySelectorAll('.th').forEach(th=>{
+    th.classList.remove('sorted');
+    th.textContent=th.textContent.replace(/ [▲▼]/,'');
+  });
+  const th=document.getElementById('th-'+key);
+  if(th){th.classList.add('sorted');th.textContent=th.textContent+(sortAsc?' ▲':' ▼');}
+  renderTabla();
+}
+
+function renderTabla(){
+  const q=(document.getElementById('search')?.value||'').toLowerCase();
+  const cat=document.getElementById('cat-filter')?.value||'';
+  let prods=[...productos];
+  if(q) prods=prods.filter(p=>
+    (p.nombre||'').toLowerCase().includes(q)||
+    (p.codigo_barras||'').toLowerCase().includes(q)||
+    (p.categoria||'').toLowerCase().includes(q)
+  );
+  if(cat) prods=prods.filter(p=>(p.categoria||'')===cat);
+  prods.sort((a,b)=>{
+    let va=a[sortKey]??'',vb=b[sortKey]??'';
+    if(['precio_costo','precio_venta','stock','stock_minimo'].includes(sortKey)){va=parseFloat(va)||0;vb=parseFloat(vb)||0;}
+    else{va=String(va).toLowerCase();vb=String(vb).toLowerCase();}
+    return sortAsc?(va>vb?1:-1):(va<vb?1:-1);
+  });
+  document.getElementById('count-lbl').textContent=prods.length+' producto'+(prods.length!==1?'s':'');
+  const tbody=document.getElementById('tbody');
+  if(!prods.length){
+    tbody.innerHTML='<div class="empty"><div class="empty-ico">🔍</div><div class="empty-txt">Sin resultados</div></div>';
+    return;
+  }
+  tbody.innerHTML=prods.map(p=>{
+    const stock=p.stock||0;
+    const smin=p.stock_minimo||5;
+    let scol='stock-ok',sico='✔';
+    if(stock<=0){scol='stock-zero';sico='🚫';}
+    else if(stock<=smin){scol='stock-low';sico='⚠';}
+    return `<div class="tr">
+      <div class="td muted" title="${p.codigo_barras||''}">${p.codigo_barras||'—'}</div>
+      <div class="td" title="${p.nombre||''}">${p.nombre||'—'}</div>
+      <div class="td muted">${p.categoria||'—'}</div>
+      <div class="td muted">${clp(p.precio_costo)}</div>
+      <div class="td cyan">${clp(p.precio_venta)}</div>
+      <div class="td ${scol}">${sico} ${stock}</div>
+      <div class="td muted">${smin}</div>
+      <div class="td actions">
+        <button class="act-btn edit" onclick="abrirEditar(${JSON.stringify(JSON.stringify(p))})">✏ Editar</button>
+        <button class="act-btn stock" onclick="abrirStock('${p.codigo_barras}','${(p.nombre||'').replace(/'/g,"\\'")}')">📦+</button>
+        <button class="act-btn del" onclick="eliminar('${p.codigo_barras}','${(p.nombre||'').replace(/'/g,"\\'")}')">🗑</button>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+// ══ MODAL PRODUCTO ══
+function abrirNuevo(){
+  editCodigo=null;
+  document.getElementById('modal-prod-title').textContent='Nuevo Producto';
+  ['nombre','codigo','costo','venta','stock','smin','cat'].forEach(id=>document.getElementById('f-'+id).value='');
+  document.getElementById('price-warn').classList.remove('show');
+  document.getElementById('modal-prod').classList.add('open');
+  document.getElementById('f-nombre').focus();
+}
+
+function abrirEditar(jsonStr){
+  const p=JSON.parse(jsonStr);
+  editCodigo=p.codigo_barras;
+  document.getElementById('modal-prod-title').textContent='Editar Producto';
+  document.getElementById('f-nombre').value=p.nombre||'';
+  document.getElementById('f-codigo').value=p.codigo_barras||'';
+  document.getElementById('f-costo').value=p.precio_costo||0;
+  document.getElementById('f-venta').value=p.precio_venta||0;
+  document.getElementById('f-stock').value=p.stock||0;
+  document.getElementById('f-smin').value=p.stock_minimo||5;
+  document.getElementById('f-cat').value=p.categoria||'';
+  document.getElementById('price-warn').classList.remove('show');
+  document.getElementById('modal-prod').classList.add('open');
+}
+
+function closeModal(id){document.getElementById(id).classList.remove('open');}
+
+async function guardarProducto(){
+  const nombre=document.getElementById('f-nombre').value.trim();
+  const codigo=document.getElementById('f-codigo').value.trim();
+  const costo=parseInt(document.getElementById('f-costo').value)||0;
+  const venta=parseInt(document.getElementById('f-venta').value)||0;
+  const stock=parseInt(document.getElementById('f-stock').value)||0;
+  const smin=parseInt(document.getElementById('f-smin').value)||5;
+  const cat=document.getElementById('f-cat').value.trim()||'General';
+
+  if(!nombre||!codigo){toast('Nombre y código son obligatorios',false);return;}
+  if(venta<costo){
+    document.getElementById('price-warn').classList.add('show');
+    if(!confirm('Precio de venta menor al costo. ¿Continuar?')) return;
+  }
+
+  const data={codigo_barras:codigo,nombre,precio_costo:costo,precio_venta:venta,stock,stock_minimo:smin,categoria:cat};
+  try{
+    let r;
+    if(editCodigo){
+      r=await fetch(API+'/producto/'+editCodigo,{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)});
+    }else{
+      r=await fetch(API+'/producto/',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)});
+    }
+    if(r.ok){
+      toast(editCodigo?'Producto actualizado':'Producto creado');
+      closeModal('modal-prod');
+      cargar();
+    }else{
+      const e=await r.json();
+      toast('Error: '+(e.detail||'desconocido'),false);
+    }
+  }catch(e){toast('Error: '+e.message,false);}
+}
+
+// ══ STOCK ══
+function abrirStock(codigo,nombre){
+  stockCodigo=codigo;
+  document.getElementById('stock-prod-name').textContent=nombre;
+  document.getElementById('stock-cantidad').value='';
+  document.getElementById('modal-stock').classList.add('open');
+  setTimeout(()=>document.getElementById('stock-cantidad').focus(),100);
+}
+
+document.addEventListener('keydown',e=>{
+  if(e.key==='Enter'&&document.getElementById('modal-stock').classList.contains('open')) confirmarStock();
+  if(e.key==='Escape'){closeModal('modal-prod');closeModal('modal-stock');}
+});
+
+async function confirmarStock(){
+  const n=parseInt(document.getElementById('stock-cantidad').value);
+  if(!n||n<=0){toast('Ingresa una cantidad válida',false);return;}
+  try{
+    const r=await fetch(API+'/producto/'+stockCodigo+'/stock',{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify({cantidad:n})});
+    if(r.ok){
+      const res=await r.json();
+      toast('+'+n+' → stock: '+res.stock_nuevo);
+      closeModal('modal-stock');
+      cargar();
+    }else{
+      const e=await r.json();
+      toast('Error: '+(e.detail||'desconocido'),false);
+    }
+  }catch(e){toast('Error: '+e.message,false);}
+}
+
+// ══ ELIMINAR ══
+async function eliminar(codigo,nombre){
+  if(!confirm('¿Eliminar "'+nombre+'" definitivamente?')) return;
+  try{
+    const r=await fetch(API+'/producto/'+codigo,{method:'DELETE'});
+    if(r.ok){toast('"'+nombre+'" eliminado');cargar();}
+    else{const e=await r.json();toast('Error: '+(e.detail||'desconocido'),false);}
+  }catch(e){toast('Error: '+e.message,false);}
+}
+
+// ══ EXPORTAR ══
+function exportarCSV(){
+  const rows=[['codigo_barras','nombre','categoria','precio_costo','precio_venta','stock','stock_minimo']];
+  productos.forEach(p=>rows.push([p.codigo_barras,p.nombre,p.categoria,p.precio_costo,p.precio_venta,p.stock,p.stock_minimo]));
+  const csv=rows.map(r=>r.join(',')).join('\n');
+  const a=document.createElement('a');
+  a.href='data:text/csv;charset=utf-8,'+encodeURIComponent(csv);
+  a.download='inventario_'+hoy()+'.csv';
+  a.click();
+  toast('CSV exportado');
+}
+
+// ══ REPORTES ══
+function setRango(atrasIni,atrasFin){
+  document.getElementById('rep-desde').value=diaAtras(atrasIni);
+  document.getElementById('rep-hasta').value=diaAtras(atrasFin);
+  cargarReporte();
+}
+function setRangoMes(){
+  const h=new Date();
+  document.getElementById('rep-desde').value=new Date(h.getFullYear(),h.getMonth(),1).toISOString().slice(0,10);
+  document.getElementById('rep-hasta').value=hoy();
+  cargarReporte();
+}
+function setRangoAnio(){
+  document.getElementById('rep-desde').value=new Date().getFullYear()+'-01-01';
+  document.getElementById('rep-hasta').value=hoy();
+  cargarReporte();
+}
+
+async function cargarReporte(){
+  const desde=document.getElementById('rep-desde').value||hoy();
+  const hasta=document.getElementById('rep-hasta').value||hoy();
+  const rp=document.getElementById('rep-right');
+  rp.innerHTML='<div class="empty"><div class="empty-ico">⏳</div><div class="empty-txt">Cargando…</div></div>';
+  try{
+    const [r1,r2]=await Promise.all([
+      fetch(API+'/reportes/ventas'),
+      fetch(API+'/ventas/historial?limite=500')
+    ]);
+    const gd=r1.ok?await r1.json():{};
+    const todas=r2.ok?await r2.json():[];
+    const filtradas=todas.filter(v=>{
+      const fv=(v.fecha||'').slice(0,10);
+      return fv>=desde&&fv<=hasta;
+    });
+    renderReporte(gd,filtradas,desde,hasta,rp);
+  }catch(e){rp.innerHTML='<div class="empty"><div class="empty-ico">❌</div><div class="empty-txt">Error: '+e.message+'</div></div>';}
+}
+
+function renderReporte(gd,ventas,desde,hasta,rp){
+  const total=ventas.reduce((a,v)=>a+(v.total||0),0);
+  const n=ventas.length;
+  const ticket=n?total/n:0;
+  const rango=desde===hasta?desde:desde+' → '+hasta;
+
+  const porDia={};
+  ventas.forEach(v=>{const d=(v.fecha||'').slice(0,10);porDia[d]=(porDia[d]||0)+(v.total||0);});
+  const dias=Object.keys(porDia).sort();
+
+  let chartHtml='';
+  if(dias.length){
+    const maxV=Math.max(...Object.values(porDia))||1;
+    const bars=dias.map(d=>{
+      const pct=((porDia[d]/maxV)*100).toFixed(1);
+      return `<div style="display:flex;flex-direction:column;align-items:center;flex:1;gap:4px;">
+        <div style="font-size:8px;color:var(--text);">${clp(porDia[d])}</div>
+        <div style="width:100%;height:${pct}%;background:var(--accent);border-radius:4px 4px 0 0;min-height:2px;"></div>
+        <div style="font-size:8px;color:var(--muted);writing-mode:vertical-rl;transform:rotate(180deg);max-height:50px;overflow:hidden;">${d.slice(5)}</div>
+      </div>`;
+    }).join('');
+    chartHtml=`<div class="chart-wrap">
+      <div class="chart-title">VENTAS POR DÍA</div>
+      <div style="display:flex;align-items:flex-end;height:140px;gap:4px;">${bars}</div>
+    </div>`;
+  }
+
+  const ventasHtml=ventas.slice(0,100).map(v=>`
+    <div class="venta-row">
+      <span class="v-id">#${v.id||'—'}</span>
+      <span class="v-fecha">${(v.fecha||'').slice(0,16).replace('T','  ')}</span>
+      <span class="v-total">${clp(v.total)}</span>
+    </div>`).join('');
+
+  rp.innerHTML=`
+    <p style="font-size:10px;color:var(--muted);margin-bottom:12px;">📅 ${rango}</p>
+    <div class="kpi-row">
+      <div class="kpi-box"><div class="val" style="color:var(--cyan)">${clp(total)}</div><div class="lbl">Total vendido</div></div>
+      <div class="kpi-box"><div class="val" style="color:var(--acc-l)">${n}</div><div class="lbl">Transacciones</div></div>
+      <div class="kpi-box"><div class="val" style="color:var(--green)">${clp(ticket)}</div><div class="lbl">Ticket promedio</div></div>
+    </div>
+    <p style="font-size:9px;color:var(--muted);letter-spacing:.08em;margin-bottom:8px;">RESUMEN GLOBAL</p>
+    <div class="kpi-row">
+      <div class="kpi-box" style="background:var(--card2)"><div class="val" style="color:var(--cyan);font-size:16px;">${clp(gd.ventas_hoy?.total||0)}</div><div class="lbl">Hoy</div><div style="font-size:9px;color:var(--muted)">${gd.ventas_hoy?.transacciones||0} ventas</div></div>
+      <div class="kpi-box" style="background:var(--card2)"><div class="val" style="color:var(--acc-l);font-size:16px;">${clp(gd.ventas_semana?.total||0)}</div><div class="lbl">Esta semana</div><div style="font-size:9px;color:var(--muted)">${gd.ventas_semana?.transacciones||0} ventas</div></div>
+      <div class="kpi-box" style="background:var(--card2)"><div class="val" style="color:var(--green);font-size:16px;">${clp(gd.ventas_mes?.total||0)}</div><div class="lbl">Este mes</div><div style="font-size:9px;color:var(--muted)">${gd.ventas_mes?.transacciones||0} ventas</div></div>
+    </div>
+    ${chartHtml}
+    <p style="font-size:9px;color:var(--muted);letter-spacing:.08em;margin-bottom:8px;">LISTADO DE VENTAS (${n})</p>
+    ${ventasHtml||'<div class="empty" style="padding:30px 0"><div class="empty-ico" style="font-size:32px">📭</div><div class="empty-txt">Sin ventas en este período</div></div>'}
+  `;
+}
+
+// ══ STOCK BAJO ══
+async function cargarStockBajo(){
+  const list=document.getElementById('sb-list');
+  list.innerHTML='<div class="empty"><div class="empty-ico">⏳</div><div class="empty-txt">Cargando…</div></div>';
+  try{
+    const r=await fetch(API+'/reportes/stock-bajo');
+    const prods=r.ok?await r.json():[];
+    if(!prods.length){
+      list.innerHTML='<div class="empty"><div class="empty-ico">✅</div><div class="empty-txt" style="color:var(--green)">Todo el stock está OK</div></div>';
+      return;
+    }
+    list.innerHTML=prods.map(p=>{
+      const s=p.stock||0;
+      const col=s<=0?'var(--red)':'var(--yellow)';
+      const ico=s<=0?'🚫':'⚠️';
+      return `<div class="sb-card">
+        <span class="sb-ico">${ico}</span>
+        <div class="sb-info">
+          <div class="sb-name">${p.nombre||'—'}</div>
+          <div class="sb-sub">${p.codigo_barras||''} · ${p.categoria||'—'}</div>
+        </div>
+        <div class="sb-min">Mín: ${p.stock_minimo||5}</div>
+        <div class="sb-stock" style="color:${col}">Stock: ${s}</div>
+        <button class="act-btn stock" style="margin-left:8px;" onclick="abrirStock('${p.codigo_barras}','${(p.nombre||'').replace(/'/g,"\\'")}')">📦+</button>
+      </div>`;
+    }).join('');
+  }catch(e){list.innerHTML='<div class="empty"><div class="empty-ico">❌</div><div class="empty-txt">Error: '+e.message+'</div></div>';}
+}
+
+// ══ INIT ══
+const hoyStr=hoy();
+document.getElementById('rep-desde').value=hoyStr;
+document.getElementById('rep-hasta').value=hoyStr;
+checkServer();
+cargar();
+setInterval(checkServer,30000);
+</script>
+</body>
+</html>
