@@ -1,0 +1,88 @@
+version: '3.8'
+
+services:
+  # 1. Base de Datos
+  postgres:
+    image: postgres:15-alpine
+    container_name: negocio_db
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: usuario_ventas
+      POSTGRES_PASSWORD: password_segura
+      POSTGRES_DB: inventario_db
+    volumes:
+      - ./postgres/data:/var/lib/postgresql/data
+    networks:
+      - red-negocio
+    ports:
+      - "5432:5432"
+
+  # 2. Backend API
+  backend:
+    build:
+      context: ./backend
+    container_name: negocio_backend
+    restart: unless-stopped
+    depends_on:
+      - postgres
+    environment:
+      DATABASE_URL: postgresql://usuario_ventas:password_segura@postgres:5432/inventario_db
+    volumes:
+      - ./backend/app:/app
+    networks:
+      - red-negocio
+    ports:
+      - "8000:8000"
+
+  # 3. Telegram Bot (Con Cerebro Gemini)
+  telegram-bot:
+    build:
+      context: ./telegram-bot
+    container_name: negocio_bot
+    restart: unless-stopped
+    depends_on:
+      - backend
+    environment:
+      TELEGRAM_TOKEN: "7951697386:AAErIzSew5mkb_K8CDJ-4KzcseoOcwvaBe4"
+      BACKEND_URL: "http://backend:8000"
+      # Tu llave de Gemini (Si puedes, regenerala en Google por seguridad)
+      GEMINI_API_KEY: "AIzaSyAg6oJg5m2_K-sEqy9oMEAeStUR10hRQus"
+    volumes:
+      - ./telegram-bot:/app
+      # Guardamos las fotos en una carpeta local simple
+      - ./telegram-bot/temp_images:/app/temp_images
+    networks:
+      - red-negocio
+
+  # 4. n8n (Automatización)
+  n8n:
+    image: n8nio/n8n:latest
+    container_name: negocio_n8n
+    restart: unless-stopped
+    environment:
+      - N8N_HOST=n8n.local
+      - N8N_PORT=5678
+      - N8N_PROTOCOL=http
+      - NODE_ENV=production
+      - WEBHOOK_URL=http://localhost:5678/
+      - GENERIC_TIMEZONE=America/Santiago
+    ports:
+      - "5678:5678"
+    volumes:
+      - ./n8n/data:/home/node/.n8n
+    networks:
+      - red-negocio
+
+
+  frontend:
+   image: nginx:alpine
+   container_name: negocio_web
+   volumes:
+     - ./frontend:/usr/share/nginx/html
+   ports:
+     - "8081:80"
+
+
+networks:
+  red-negocio:
+    driver: bridge
