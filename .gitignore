@@ -1,0 +1,6 @@
+postgres/data/
+telegram-bot/temp_images/
+n8n/data/
+*.pyc
+__pycache__/
+.env
