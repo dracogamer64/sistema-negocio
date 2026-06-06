@@ -1,6 +1,13 @@
-postgres/data/
-telegram-bot/temp_images/
-n8n/data/
-*.pyc
-__pycache__/
+# Variables de entorno con claves
 .env
+
+# Bases de datos y respaldos
+postgres/data/
+n8n/data/
+respaldo_negocio.sql
+
+# Archivos temporales, backups y caché
+backend/app/__pycache__/
+telegram-bot/temp_images/
+docker-compose.yml.bak
+

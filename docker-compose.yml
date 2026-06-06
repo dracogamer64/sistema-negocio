@@ -14,8 +14,7 @@ services:
       - ./postgres/data:/var/lib/postgresql/data
     networks:
       - red-negocio
-    ports:
-      - "5432:5432"
+    # Sin puerto expuesto al host — solo accesible entre contenedores
 
   # 2. Backend API
   backend:
@@ -32,9 +31,9 @@ services:
     networks:
       - red-negocio
     ports:
-      - "8000:8000"
+      - "127.0.0.1:8000:8000"  # Solo local, Cloudflare/Nginx hace el proxy
 
-  # 3. Telegram Bot (Con Cerebro Gemini)
+  # 3. Telegram Bot
   telegram-bot:
     build:
       context: ./telegram-bot
@@ -42,14 +41,12 @@ services:
     restart: unless-stopped
     depends_on:
       - backend
+    env_file:
+      - .env                        # Secrets en archivo separado
     environment:
-      TELEGRAM_TOKEN: "7951697386:AAErIzSew5mkb_K8CDJ-4KzcseoOcwvaBe4"
       BACKEND_URL: "http://backend:8000"
-      # Tu llave de Gemini (Si puedes, regenerala en Google por seguridad)
-      GEMINI_API_KEY: "AIzaSyAg6oJg5m2_K-sEqy9oMEAeStUR10hRQus"
     volumes:
       - ./telegram-bot:/app
-      # Guardamos las fotos en una carpeta local simple
       - ./telegram-bot/temp_images:/app/temp_images
     networks:
       - red-negocio
@@ -67,24 +64,24 @@ services:
       - WEBHOOK_URL=http://localhost:5678/
       - GENERIC_TIMEZONE=America/Santiago
     ports:
-      - "5678:5678"
+      - "127.0.0.1:5678:5678"  # Solo local
     volumes:
       - ./n8n/data:/home/node/.n8n
     networks:
       - red-negocio
 
-
+  # 5. Frontend
   frontend:
-   image: nginx:alpine
-   container_name: negocio_web
-   volumes:
-     - ./frontend:/usr/share/nginx/html
-     - ./frontend/nginx.conf:/etc/nginx/conf.d/default.conf
-   ports:
-     - "8081:80"
-   networks:
-     - red-negocio
-
+    image: nginx:alpine
+    container_name: negocio_web
+    restart: unless-stopped
+    volumes:
+      - ./frontend:/usr/share/nginx/html
+      - ./frontend/nginx.conf:/etc/nginx/conf.d/default.conf
+    ports:
+      - "127.0.0.1:8081:80"  # Solo local
+    networks:
+      - red-negocio
 
 networks:
   red-negocio:
