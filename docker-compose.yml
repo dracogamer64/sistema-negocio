@@ -14,7 +14,6 @@ services:
       - ./postgres/data:/var/lib/postgresql/data
     networks:
       - red-negocio
-    # Sin puerto expuesto al host — solo accesible entre contenedores
 
   # 2. Backend API
   backend:
@@ -24,14 +23,19 @@ services:
     restart: unless-stopped
     depends_on:
       - postgres
+    env_file:
+      - .env                        # <-- CORREGIDO: carga TODO el .env (API_KEY incluida)
     environment:
       DATABASE_URL: postgresql://usuario_ventas:password_segura@postgres:5432/inventario_db
+      POSTGRES_DB: inventario_db
+      POSTGRES_USER: usuario_ventas
+      POSTGRES_PASSWORD: password_segura
     volumes:
       - ./backend/app:/app
     networks:
       - red-negocio
     ports:
-      - "127.0.0.1:8000:8000"  # Solo local, Cloudflare/Nginx hace el proxy
+      - "127.0.0.1:8000:8000"
 
   # 3. Telegram Bot
   telegram-bot:
@@ -42,7 +46,7 @@ services:
     depends_on:
       - backend
     env_file:
-      - .env                        # Secrets en archivo separado
+      - .env
     environment:
       BACKEND_URL: "http://backend:8000"
     volumes:
@@ -64,7 +68,7 @@ services:
       - WEBHOOK_URL=http://localhost:5678/
       - GENERIC_TIMEZONE=America/Santiago
     ports:
-      - "127.0.0.1:5678:5678"  # Solo local
+      - "127.0.0.1:5678:5678"
     volumes:
       - ./n8n/data:/home/node/.n8n
     networks:
@@ -79,7 +83,7 @@ services:
       - ./frontend:/usr/share/nginx/html
       - ./frontend/nginx.conf:/etc/nginx/conf.d/default.conf
     ports:
-      - "127.0.0.1:8081:80"  # Solo local
+      - "127.0.0.1:8081:80"
     networks:
       - red-negocio
 

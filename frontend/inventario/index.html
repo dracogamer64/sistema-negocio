@@ -117,7 +117,6 @@ html,body{height:100%;background:var(--bg);color:var(--text);font-family:'JetBra
 .action-btn.secondary{background:var(--card);color:var(--text);border:1px solid var(--border);}
 .action-btn.secondary:hover{background:var(--hov);}
 
-/* Botón de tema */
 .theme-toggle-btn{
   width:100%;padding:9px 14px;border-radius:8px;border:1px solid var(--border);
   cursor:pointer;font-family:'JetBrains Mono',monospace;
@@ -630,6 +629,19 @@ html,body{height:100%;background:var(--bg);color:var(--text);font-family:'JetBra
 <script>
 const API = '/api';
 
+// ══════════════════════════════════════════════════════
+//  API KEY — hardcodeada (web protegida por Cloudflare)
+// ══════════════════════════════════════════════════════
+const API_KEY = 'pXqXosO2hhHxS9I9SVyAk8L1wmUsQlXKppkmXuJn6WI';
+
+// Helper: headers para llamadas que modifican datos (POST, PUT, PATCH, DELETE)
+function authHeaders() {
+  return {
+    'Content-Type': 'application/json',
+    'x-api-key': API_KEY
+  };
+}
+
 let productos  = [];
 let sortKey    = 'nombre';
 let sortAsc    = true;
@@ -644,11 +656,7 @@ function toggleTema() {
   temaActual = temaActual === 'dark' ? 'light' : 'dark';
   document.documentElement.setAttribute('data-theme', temaActual);
   const btn = document.getElementById('theme-btn');
-  if (temaActual === 'light') {
-    btn.textContent = '🌙 Modo Oscuro';
-  } else {
-    btn.textContent = '☀️ Modo Claro';
-  }
+  btn.textContent = temaActual === 'light' ? '🌙 Modo Oscuro' : '☀️ Modo Claro';
   try { localStorage.setItem('inv-tema', temaActual); } catch(e) {}
 }
 
@@ -729,7 +737,7 @@ async function checkServer() {
   }
 }
 
-// ══ CARGAR PRODUCTOS ══
+// ══ CARGAR PRODUCTOS (solo lectura — sin API key) ══
 async function cargar() {
   try {
     const r = await fetch(API + '/productos/');
@@ -813,8 +821,8 @@ function renderTabla() {
       const stock = p.stock || 0;
       const smin  = p.stock_minimo || 5;
       let scol = 'stock-ok', sico = '✔';
-      if (stock <= 0)      { scol = 'stock-zero'; sico = '🚫'; }
-      else if (stock <= smin) { scol = 'stock-low'; sico = '⚠'; }
+      if (stock <= 0)         { scol = 'stock-zero'; sico = '🚫'; }
+      else if (stock <= smin) { scol = 'stock-low';  sico = '⚠'; }
       return `<div class="tr">
         <div class="td td-code">🔖 ${esc(p.codigo_barras||'—')}</div>
         <div class="td td-name">${esc(p.nombre||'—')}</div>
@@ -859,9 +867,7 @@ function renderTabla() {
   }
 }
 
-// ─── DELEGACIÓN DE EVENTOS (fix principal) ────────────────────────────────────
-// Un solo listener en #tbody maneja todos los botones de la tabla.
-// Ya no hay onclick inline con JSON — eliminamos el problema de caracteres especiales.
+// ── Delegación de eventos ──────────────────────────────────────
 document.getElementById('tbody').addEventListener('click', e => {
   const btn = e.target.closest('button');
   if (!btn) return;
@@ -869,13 +875,11 @@ document.getElementById('tbody').addEventListener('click', e => {
   if (!cod) return;
   const p = productos.find(x => x.codigo_barras === cod);
   if (!p) return;
-
   if      (btn.classList.contains('edit'))      abrirEditar(p);
   else if (btn.classList.contains('stock-btn')) abrirStock(cod, p.nombre || cod);
   else if (btn.classList.contains('del'))       eliminar(cod, p.nombre || cod);
 });
 
-// También para la sección Stock Bajo (delegación desde #sb-list)
 document.getElementById('sb-list').addEventListener('click', e => {
   const btn = e.target.closest('button.stock-btn');
   if (!btn) return;
@@ -885,14 +889,12 @@ document.getElementById('sb-list').addEventListener('click', e => {
   abrirStock(cod, p?.nombre || cod);
 });
 
-// Rerender on resize
 let resizeTimer;
 window.addEventListener('resize', () => {
   clearTimeout(resizeTimer);
   resizeTimer = setTimeout(renderTabla, 150);
 });
 
-// ── Escape simple y HTML ──────────────────────────────────────────────────────
 function esc(s) {
   return String(s)
     .replace(/&/g, '&amp;')
@@ -955,15 +957,17 @@ async function guardarProducto() {
   try {
     let r;
     if (editCodigo) {
+      // PUT — requiere API key
       r = await fetch(API + '/producto/' + encodeURIComponent(editCodigo), {
         method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
+        headers: authHeaders(),
         body: JSON.stringify(data)
       });
     } else {
+      // POST — requiere API key
       r = await fetch(API + '/producto/', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: authHeaders(),
         body: JSON.stringify(data)
       });
     }
@@ -993,9 +997,10 @@ async function confirmarStock() {
   const n = parseInt(document.getElementById('stock-cantidad').value);
   if (!n || n <= 0) { toast('Ingresa una cantidad válida', false); return; }
   try {
+    // PATCH — requiere API key
     const r = await fetch(API + '/producto/' + encodeURIComponent(stockCodigo) + '/stock', {
       method: 'PATCH',
-      headers: { 'Content-Type': 'application/json' },
+      headers: authHeaders(),
       body: JSON.stringify({ cantidad: n })
     });
     if (r.ok) {
@@ -1014,7 +1019,11 @@ async function confirmarStock() {
 async function eliminar(codigo, nombre) {
   if (!confirm('¿Eliminar "' + nombre + '" definitivamente?')) return;
   try {
-    const r = await fetch(API + '/producto/' + encodeURIComponent(codigo), { method: 'DELETE' });
+    // DELETE — requiere API key
+    const r = await fetch(API + '/producto/' + encodeURIComponent(codigo), {
+      method: 'DELETE',
+      headers: { 'x-api-key': API_KEY }
+    });
     if (r.ok) { toast('"' + nombre + '" eliminado'); cargar(); }
     else { const e = await r.json(); toast('Error: ' + (e.detail || 'desconocido'), false); }
   } catch (e) { toast('Error: ' + e.message, false); }
@@ -1044,6 +1053,7 @@ async function cargarReporte() {
   const rp    = document.getElementById('rep-right');
   rp.innerHTML = '<div class="empty"><div class="empty-ico">⏳</div><div class="empty-txt">Cargando…</div></div>';
   try {
+    // Reportes — solo lectura, sin API key
     const [r1, r2] = await Promise.all([
       fetch(API + '/reportes/ventas'),
       fetch(API + '/ventas/historial?limite=500')
@@ -1125,7 +1135,7 @@ function renderReporte(gd, ventas, desde, hasta, rp) {
   `;
 }
 
-// ══ DETALLE VENTA (expandible) ══
+// ══ DETALLE VENTA ══
 async function toggleDetalle(id, rowEl) {
   if (!id) return;
   const detEl = document.getElementById('det-' + id);
@@ -1139,10 +1149,10 @@ async function toggleDetalle(id, rowEl) {
   }
   detEl.classList.add('open');
   if (arrEl) arrEl.classList.add('open');
-  // Si ya tiene contenido real, no recargar
   if (detEl.dataset.loaded) return;
   detEl.innerHTML = '<div class="det-loading">⏳ Cargando detalle…</div>';
   try {
+    // Solo lectura — sin API key
     const r = await fetch(API + '/ventas/' + id + '/detalle');
     if (!r.ok) throw new Error('Error ' + r.status);
     const d = await r.json();
